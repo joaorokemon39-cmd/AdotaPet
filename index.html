@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>AdotaPet SP — Locais de Adoção Responsável em São Paulo</title>
 
-  <!-- Google Fonts: Plus Jakarta Sans -->
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -17,7 +17,7 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', '"Inter"', 'system-ui', 'sans-serif'],
           },
           colors: {
             brand: {
@@ -56,7 +56,7 @@
       -webkit-tap-highlight-color: transparent;
     }
     body {
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
       background-color: #F8FAFC;
       color: #0F172A;
       overflow-x: hidden;
@@ -72,13 +72,13 @@
       touch-action: manipulation;
       cursor: pointer;
     }
-    /* Garante que popups e controles do Leaflet fiquem abaixo do header (z-1500) e bottom-nav (z-1500) */
+    /* Hierarquia de camadas z-index: Leaflet (z-10) nunca sobrepõe Header/Nav (z-30), Modais (z-50) ou Toast (z-60) */
     .leaflet-pane {
-      z-index: 400 !important;
+      z-index: 10 !important;
     }
     .leaflet-top,
     .leaflet-bottom {
-      z-index: 800 !important;
+      z-index: 20 !important;
     }
     .leaflet-popup-content-wrapper {
       border-radius: 16px !important;
@@ -86,16 +86,16 @@
     }
     .leaflet-popup-content {
       margin: 12px 14px !important;
-      font-family: 'Plus Jakarta Sans', sans-serif !important;
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col pb-24">
 
   <!-- ===================================================================== -->
-  <!-- HEADER FIXO SUPERIOR                                                  -->
+  <!-- HEADER FIXO SUPERIOR (z-30)                                           -->
   <!-- ===================================================================== -->
-  <header class="sticky top-0 z-[1500] bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 shadow-xs">
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 shadow-xs">
     <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
       <button type="button" onclick="switchTab('locais')" class="flex items-center gap-2.5 text-left focus:outline-none min-w-0">
         <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center text-white shadow-sm shrink-0">
@@ -106,15 +106,20 @@
             <span class="font-extrabold text-lg tracking-tight text-slate-900 leading-none">Adota<span class="text-brand-600">Pet</span></span>
             <span class="px-1.5 py-0.5 rounded-md bg-brand-50 text-brand-700 text-[10px] font-extrabold">SP</span>
           </div>
-          <span class="text-[11px] font-medium text-slate-500 block mt-0.5 truncate">Locais de adoção em São Paulo</span>
+          <span class="text-[11px] font-medium text-slate-500 block mt-0.5 truncate">Locais de adoção responsável em São Paulo</span>
         </div>
       </button>
 
       <div class="flex items-center gap-2 shrink-0">
-        <span id="db-status-badge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold flex items-center gap-1.5">
+        <button
+          type="button"
+          id="db-status-badge"
+          onclick="showDbDiagnosticBanner()"
+          class="px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold flex items-center gap-1.5 transition action-link"
+        >
           <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-          Conectando...
-        </span>
+          <span>Conectando...</span>
+        </button>
       </div>
     </div>
   </header>
@@ -129,22 +134,20 @@
     <!-- =================================================================== -->
     <section id="tab-locais" class="space-y-4">
 
-      <!-- Hero Card de Geolocalização -->
+      <!-- Card de Geolocalização e Referência -->
       <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 text-white rounded-3xl p-5 shadow-lg space-y-4">
-        <div class="flex items-start justify-between gap-3">
-          <div class="space-y-1 min-w-0">
-            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-400">
-              <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
-              Ordenado por proximidade em SP
-            </span>
-            <h1 class="text-lg sm:text-xl font-extrabold leading-snug">
-              Encontre o abrigo ou ONG mais perto de você
-            </h1>
-            <p class="text-xs text-slate-300 flex items-center gap-1.5 pt-0.5">
-              <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emeraldbrand-400 shrink-0"></i>
-              <span id="current-ref-label" class="truncate">Referência: Praça da Sé, Centro - SP</span>
-            </p>
-          </div>
+        <div class="space-y-1 min-w-0">
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-400">
+            <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+            Ordenado por proximidade em SP
+          </span>
+          <h1 class="text-lg sm:text-xl font-extrabold leading-snug">
+            Encontre o abrigo ou ONG mais perto de você
+          </h1>
+          <p class="text-xs text-slate-300 flex items-center gap-1.5 pt-0.5">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emeraldbrand-400 shrink-0"></i>
+            <span id="current-ref-label" class="truncate">Referência: Sé / Centro, São Paulo - SP</span>
+          </p>
         </div>
 
         <!-- Botão Principal de GPS -->
@@ -152,19 +155,20 @@
           type="button"
           id="btn-use-gps"
           onclick="requestUserGps(true)"
+          style="touch-action: manipulation;"
           class="w-full min-h-[48px] px-4 py-3 rounded-2xl bg-brand-600 hover:bg-brand-500 active:scale-[0.99] text-white font-extrabold text-sm shadow-md shadow-brand-900/30 flex items-center justify-center gap-2 transition action-link"
         >
           <i data-lucide="locate-fixed" class="w-4 h-4 shrink-0"></i>
-          <span id="btn-use-gps-text">Usar GPS (Minha localização atual)</span>
+          <span id="btn-use-gps-text">Usar minha localização (GPS)</span>
         </button>
 
-        <!-- Feedback discreto do GPS -->
+        <!-- Feedback de GPS / CEP -->
         <div id="gps-feedback-box" class="hidden rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-xs text-slate-200 flex items-center gap-2">
           <i data-lucide="info" class="w-4 h-4 text-brand-400 shrink-0"></i>
           <span id="gps-feedback-text"></span>
         </div>
 
-        <!-- Seleção Rápida de Bairro ou Busca por CEP/Endereço -->
+        <!-- Seletor Manual de 25 Bairros de SP + Busca por CEP/Rua -->
         <div class="pt-1 border-t border-white/10 space-y-2.5">
           <label class="block text-[11px] font-semibold text-slate-300">
             Ou escolha um bairro / digite seu CEP ou rua em São Paulo:
@@ -176,7 +180,7 @@
               aria-label="Selecionar bairro de São Paulo"
               class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
-              <option value="" class="text-slate-900">Selecionar bairro de SP...</option>
+              <option value="" class="text-slate-900">Selecionar bairro de SP (25 regiões)...</option>
             </select>
 
             <form onsubmit="handleAddressOrCepSearch(event)" class="flex gap-1.5">
@@ -189,6 +193,7 @@
               <button
                 type="submit"
                 id="btn-search-cep"
+                style="touch-action: manipulation;"
                 class="min-h-[42px] px-3.5 py-2 rounded-xl bg-emeraldbrand-600 hover:bg-emeraldbrand-500 text-white font-extrabold text-xs shrink-0 transition action-link"
               >
                 Buscar
@@ -196,20 +201,6 @@
             </form>
           </div>
         </div>
-      </div>
-
-      <!-- Aviso dispensável caso a tabela Supabase ainda não exista -->
-      <div id="sql-missing-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-3.5 flex items-start justify-between gap-3">
-        <div class="flex items-start gap-2.5 text-xs text-amber-900">
-          <i data-lucide="database" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
-          <div>
-            <p class="font-bold">Exibindo os 15 locais verificados em Modo Local</p>
-            <p class="text-[11px] text-amber-800 mt-0.5">A tabela <code class="font-mono bg-amber-100 px-1 rounded">adoption_places</code> ainda não foi criada no Supabase. O catálogo completo funciona normalmente offline.</p>
-          </div>
-        </div>
-        <button type="button" onclick="document.getElementById('sql-missing-banner').classList.add('hidden')" class="p-1 text-amber-700 hover:text-amber-950 shrink-0" aria-label="Fechar aviso">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
       </div>
 
       <!-- Barra de Busca e Filtros -->
@@ -221,7 +212,7 @@
             type="text"
             id="search-text-input"
             oninput="handleFilterChange()"
-            placeholder="Buscar ONG, abrigo, Cat Café ou bairro..."
+            placeholder="Buscar ONG, abrigo, Cat Café, bairro ou palavra-chave..."
             class="w-full min-h-[42px] pl-10 pr-9 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition"
           />
           <button
@@ -245,8 +236,20 @@
           <button type="button" data-zone="leste" onclick="setZoneFilter('leste')" class="zone-pill px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Zona Leste</button>
         </div>
 
-        <!-- Selects de Espécie e Distância Máxima -->
-        <div class="grid grid-cols-2 gap-2">
+        <!-- Selects de Categoria, Espécie e Distância Máxima -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <select
+            id="category-filter-select"
+            onchange="handleFilterChange()"
+            aria-label="Filtrar por tipo de local"
+            class="w-full min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          >
+            <option value="all">Todos os tipos</option>
+            <option value="ong">ONGs & Abrigos</option>
+            <option value="prefeitura">Prefeitura SP</option>
+            <option value="cat_cafe">Cat Cafés</option>
+          </select>
+
           <select
             id="species-filter-select"
             onchange="handleFilterChange()"
@@ -296,6 +299,7 @@
         <button
           type="button"
           onclick="requestUserGps(true)"
+          style="touch-action: manipulation;"
           class="min-h-[38px] px-3 py-1.5 rounded-xl bg-brand-600 text-white font-extrabold text-xs flex items-center gap-1.5 shrink-0 shadow-xs active:scale-95 transition action-link"
         >
           <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i>
@@ -334,14 +338,14 @@
     <!-- =================================================================== -->
     <section id="tab-gestao" class="hidden space-y-4">
 
-      <!-- Formulário Público de Indicação -->
+      <!-- Seção A: Formulário Público de Indicação -->
       <div class="bg-white rounded-3xl p-5 shadow-xs border border-slate-200/80 space-y-4">
         <div class="flex items-start gap-3">
           <div class="w-10 h-10 rounded-2xl bg-emeraldbrand-50 text-emeraldbrand-600 flex items-center justify-center shrink-0">
             <i data-lucide="heart-handshake" class="w-5 h-5"></i>
           </div>
           <div>
-            <h2 class="text-base font-extrabold text-slate-900">Indicar um local de adoção em SP</h2>
+            <h2 class="text-base font-extrabold text-slate-900">Indicar um Local em SP</h2>
             <p class="text-xs text-slate-500 mt-0.5">Conhece uma ONG, abrigo ou feira fixa de adoção em São Paulo? Envie para análise e publicação.</p>
           </div>
         </div>
@@ -393,8 +397,24 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Endereço Completo em São Paulo *</label>
-            <input type="text" id="sug-address" required placeholder="Rua, número, bairro - São Paulo - SP" class="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white" />
+            <label class="block text-xs font-bold text-slate-700 mb-1">Endereço Completo ou CEP em São Paulo *</label>
+            <div class="flex gap-2">
+              <input type="text" id="sug-address" required placeholder="Rua, número, bairro - São Paulo - SP" class="flex-1 min-w-0 min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white" />
+              <button
+                type="button"
+                id="btn-autofill-sug-coords"
+                onclick="autoFillSuggestionCoords()"
+                style="touch-action: manipulation;"
+                class="min-h-[42px] px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shrink-0 flex items-center gap-1.5 transition action-link"
+              >
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-brand-400"></i>
+                <span>Localizar GPS</span>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-2">
+              <input type="number" step="any" id="sug-lat" placeholder="Latitude (ex: -23.5505)" class="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600" />
+              <input type="number" step="any" id="sug-lng" placeholder="Longitude (ex: -46.6333)" class="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600" />
+            </div>
           </div>
 
           <div>
@@ -413,7 +433,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Instagram (@usuario)</label>
               <input type="text" id="sug-instagram" placeholder="@nome_da_ong" class="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white" />
@@ -422,11 +442,16 @@
               <label class="block text-xs font-bold text-slate-700 mb-1">E-mail de contato</label>
               <input type="email" id="sug-email" placeholder="contato@ong.org.br" class="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white" />
             </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Site Oficial (opcional)</label>
+              <input type="url" id="sug-website" placeholder="https://www.ong.org.br" class="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white" />
+            </div>
           </div>
 
           <button
             type="submit"
             id="btn-submit-suggestion"
+            style="touch-action: manipulation;"
             class="w-full min-h-[48px] px-4 py-3 rounded-2xl bg-emeraldbrand-600 hover:bg-emeraldbrand-700 text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2 transition action-link"
           >
             <i data-lucide="send" class="w-4 h-4"></i>
@@ -435,7 +460,7 @@
         </form>
       </div>
 
-      <!-- Seção Retrátil: Área Administrativa -->
+      <!-- Seção B: Área Administrativa (Gestão) -->
       <div class="bg-white rounded-3xl shadow-xs border border-slate-200/80 overflow-hidden">
         <button
           type="button"
@@ -447,8 +472,8 @@
               <i data-lucide="shield-check" class="w-5 h-5"></i>
             </div>
             <div class="min-w-0">
-              <h3 class="text-sm font-extrabold text-slate-900">Área Administrativa (Gestão de Locais)</h3>
-              <p class="text-xs text-slate-500 truncate">Aprovar sugestões, editar contatos e cadastrar abrigos</p>
+              <h3 class="text-sm font-extrabold text-slate-900">Área Administrativa (Gestão)</h3>
+              <p class="text-xs text-slate-500 truncate">Aprovar sugestões, editar contatos/Instagram e cadastrar locais</p>
             </div>
           </div>
           <i id="admin-accordion-chevron" data-lucide="chevron-down" class="w-5 h-5 text-slate-400 transition-transform shrink-0"></i>
@@ -469,6 +494,7 @@
             <button
               type="submit"
               id="btn-admin-login"
+              style="touch-action: manipulation;"
               class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs flex items-center justify-center gap-2 transition action-link"
             >
               <i data-lucide="log-in" class="w-4 h-4"></i>
@@ -491,10 +517,11 @@
             <button
               type="button"
               onclick="openAdminEditorModal(null)"
+              style="touch-action: manipulation;"
               class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-xs transition action-link"
             >
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
-              <span>Cadastrar Novo Local Aprovado</span>
+              <span>+ Cadastrar Local Direto</span>
             </button>
 
             <!-- Indicações Pendentes -->
@@ -522,9 +549,9 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- NAVEGAÇÃO INFERIOR FIXA (4 ABAS MOBILE-FIRST)                         -->
+  <!-- NAVEGAÇÃO INFERIOR FIXA (z-30)                                        -->
   <!-- ===================================================================== -->
-  <nav class="fixed bottom-0 inset-x-0 z-[1500] bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 shadow-lg">
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 shadow-lg">
     <div class="max-w-2xl mx-auto grid grid-cols-4 gap-1">
       <button type="button" id="nav-btn-locais" onclick="switchTab('locais')" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-brand-600 bg-brand-50 font-extrabold transition">
         <i data-lucide="list-filter" class="w-5 h-5"></i>
@@ -552,9 +579,9 @@
   </nav>
 
   <!-- ===================================================================== -->
-  <!-- MODAL ADMIN: EDITAR OU CRIAR LOCAL                                    -->
+  <!-- MODAL ADMIN: EDITAR OU CRIAR LOCAL (z-50)                             -->
   <!-- ===================================================================== -->
-  <div id="admin-editor-modal" class="hidden fixed inset-0 z-[2100] bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target === this) closeAdminEditorModal()">
+  <div id="admin-editor-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target === this) closeAdminEditorModal()">
     <div class="bg-white w-full max-w-lg max-h-[90vh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 id="admin-modal-title" class="text-base font-extrabold text-slate-900">Editar Local</h3>
@@ -635,14 +662,18 @@
             <input type="text" id="edit-phone" placeholder="(11) 3333-4444" class="w-full min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-3 gap-2">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Instagram (vazio = ocultar botão)</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Instagram (vazio = oculta)</label>
             <input type="text" id="edit-instagram" placeholder="@usuario" class="w-full min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">E-mail</label>
             <input type="email" id="edit-email" class="w-full min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Site Oficial</label>
+            <input type="url" id="edit-website" placeholder="https://..." class="w-full min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
           </div>
         </div>
 
@@ -655,9 +686,9 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- BANNER FLUTUANTE DE CONTATO / CÓPIA RÁPIDA (z-[2500])                 -->
+  <!-- BANNER FLUTUANTE DE CONTATO / CÓPIA RÁPIDA (z-[60])                   -->
   <!-- ===================================================================== -->
-  <div id="action-toast-banner" class="hidden fixed bottom-20 inset-x-4 z-[2500] max-w-md mx-auto bg-slate-900 text-white rounded-2xl px-4 py-3 shadow-2xl border border-white/10 flex items-center justify-between gap-3">
+  <div id="action-toast-banner" class="hidden fixed bottom-20 inset-x-4 z-[60] max-w-md mx-auto bg-slate-900 text-white rounded-2xl px-4 py-3 shadow-2xl border border-white/10 flex items-center justify-between gap-3">
     <div class="min-w-0">
       <span id="toast-banner-title" class="text-[11px] font-bold text-brand-400 block">Contato selecionado</span>
       <span id="toast-banner-value" class="text-xs font-semibold text-white truncate block"></span>
@@ -677,45 +708,44 @@
   <!-- ===================================================================== -->
   <script>
     // =========================================================================
-    // 1. CONFIGURAÇÃO DIRETA DO SUPABASE
+    // 1. CREDENCIAIS EMBUTIDAS DO SUPABASE
     // =========================================================================
     const SUPABASE_URL = 'https://ohoeypphsnmcwjpstcxf.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_jPQn54jbwWlY3F0p29HTpA__4qjn9dK';
+    const SUPABASE_KEY = 'sb_publishable_jPQnS4jbwWLYJFOp29HTpA__4qjn9dK';
 
     // =========================================================================
-    // 2. 26 BAIRROS DE SÃO PAULO PARA SELEÇÃO RÁPIDA
+    // 2. 25 BAIRROS DE SÃO PAULO NAS 5 ZONAS (SELEÇÃO RÁPIDA)
     // =========================================================================
     const SP_NEIGHBORHOODS = [
-      { name: 'Centro / Praça da Sé', lat: -23.5505, lng: -46.6333 },
-      { name: 'Paulista / Consolação', lat: -23.5614, lng: -46.6559 },
-      { name: 'Pinheiros', lat: -23.5665, lng: -46.6789 },
-      { name: 'Vila Madalena', lat: -23.5567, lng: -46.6881 },
-      { name: 'Vila Mariana', lat: -23.5885, lng: -46.6348 },
-      { name: 'Moema', lat: -23.6008, lng: -46.6656 },
-      { name: 'Itaim Bibi', lat: -23.5849, lng: -46.6742 },
-      { name: 'Saúde', lat: -23.6148, lng: -46.6391 },
-      { name: 'Ipiranga', lat: -23.5912, lng: -46.6054 },
+      { name: 'Sé / Centro', lat: -23.5505, lng: -46.6333 },
+      { name: 'República', lat: -23.5432, lng: -46.6426 },
+      { name: 'Consolação', lat: -23.5558, lng: -46.6626 },
+      { name: 'Bela Vista', lat: -23.5614, lng: -46.6478 },
+      { name: 'Liberdade', lat: -23.5597, lng: -46.6345 },
       { name: 'Santana', lat: -23.5158, lng: -46.6267 },
       { name: 'Tucuruvi', lat: -23.4801, lng: -46.6031 },
+      { name: 'Vila Guilherme', lat: -23.5182, lng: -46.6079 },
+      { name: 'Casa Verde', lat: -23.5059, lng: -46.6562 },
+      { name: 'Vila Mariana', lat: -23.5885, lng: -46.6348 },
+      { name: 'Moema', lat: -23.6008, lng: -46.6656 },
+      { name: 'Ipiranga', lat: -23.5912, lng: -46.6054 },
+      { name: 'Saúde', lat: -23.6148, lng: -46.6391 },
+      { name: 'Santo Amaro', lat: -23.6528, lng: -46.7069 },
+      { name: 'Jabaquara', lat: -23.6461, lng: -46.6411 },
+      { name: 'Pinheiros', lat: -23.5665, lng: -46.6789 },
+      { name: 'Vila Madalena', lat: -23.5567, lng: -46.6881 },
+      { name: 'Lapa', lat: -23.5226, lng: -46.6974 },
+      { name: 'Butantã', lat: -23.5719, lng: -46.7081 },
+      { name: 'Perdizes', lat: -23.5356, lng: -46.6754 },
+      { name: 'Vila Leopoldina', lat: -23.5269, lng: -46.7279 },
       { name: 'Tatuapé', lat: -23.5419, lng: -46.5762 },
       { name: 'Mooca', lat: -23.5681, lng: -46.5936 },
-      { name: 'Vila Prudente', lat: -23.5841, lng: -46.5822 },
       { name: 'Penha', lat: -23.5293, lng: -46.5414 },
-      { name: 'Itaquera', lat: -23.5422, lng: -46.4561 },
-      { name: 'Lapa', lat: -23.5226, lng: -46.6974 },
-      { name: 'Perdizes', lat: -23.5356, lng: -46.6754 },
-      { name: 'Barra Funda', lat: -23.5255, lng: -46.6675 },
-      { name: 'Butantã', lat: -23.5719, lng: -46.7081 },
-      { name: 'Morumbi', lat: -23.5968, lng: -46.7219 },
-      { name: 'Santo Amaro', lat: -23.6528, lng: -46.7069 },
-      { name: 'Interlagos', lat: -23.6815, lng: -46.6972 },
-      { name: 'Campo Limpo', lat: -23.6491, lng: -46.7586 },
-      { name: 'Jabaquara', lat: -23.6461, lng: -46.6411 },
-      { name: 'Liberdade', lat: -23.5597, lng: -46.6345 }
+      { name: 'Itaquera', lat: -23.5422, lng: -46.4561 }
     ];
 
     // =========================================================================
-    // 3. 15 LOCAIS VERIFICADOS DE ADOÇÃO EM SÃO PAULO (FALLBACK)
+    // 3. 15 LOCAIS VERIFICADOS DE ADOÇÃO EM SÃO PAULO (FALLBACK INICIAL)
     // =========================================================================
     const FALLBACK_PLACES = [
       {
@@ -734,6 +764,7 @@
         phone: '(11) 2974-7892',
         instagram: '@cosapsp',
         email: 'cosap@prefeitura.sp.gov.br',
+        website: 'https://prefeitura.sp.gov.br/web/saude/saude_e_protecao_ao_animal_domestico',
         is_approved: true
       },
       {
@@ -752,6 +783,7 @@
         phone: '(11) 3151-2536',
         instagram: '@naturezaemforma',
         email: 'contato@naturezaemforma.org.br',
+        website: 'https://www.naturezaemforma.org.br/pet-centro-animal/',
         is_approved: true
       },
       {
@@ -770,6 +802,7 @@
         phone: '(11) 97950-1090',
         instagram: '@uipa_sp',
         email: 'uipa@uipa.org.br',
+        website: 'https://www.uipa.org.br/',
         is_approved: true
       },
       {
@@ -788,6 +821,7 @@
         phone: '(11) 2974-7800',
         instagram: '@saudeprefsp',
         email: 'zoonoses@prefeitura.sp.gov.br',
+        website: 'https://prefeitura.sp.gov.br/web/saude/vigilancia_em_saude/controle_de_zoonoses/',
         is_approved: true
       },
       {
@@ -806,6 +840,7 @@
         phone: '(11) 97681-6324',
         instagram: '@ongsalvagato',
         email: 'contato@salvagato.org.br',
+        website: '',
         is_approved: true
       },
       {
@@ -824,6 +859,7 @@
         phone: '(11) 2346-5888',
         instagram: '@miadoselatidos',
         email: 'contato@miadoselatidos.org.br',
+        website: 'https://www.miadoselatidos.org.br/',
         is_approved: true
       },
       {
@@ -842,6 +878,7 @@
         phone: '(11) 5082-2222',
         instagram: '@gateriacatcafe',
         email: 'contato@gateriacatcafe.com.br',
+        website: 'https://www.gateriacatcafe.com.br/',
         is_approved: true
       },
       {
@@ -860,6 +897,7 @@
         phone: '(11) 93738-2500',
         instagram: '@ronroncatcafe',
         email: 'contato@ronroncatcafe.com',
+        website: 'https://www.ronroncatcafe.com/',
         is_approved: true
       },
       {
@@ -878,6 +916,7 @@
         phone: '(11) 3031-2025',
         instagram: '@casadote.sp',
         email: 'contato@casadote.org.br',
+        website: 'https://casadote.org.br/',
         is_approved: true
       },
       {
@@ -896,6 +935,7 @@
         phone: '(11) 97235-4412',
         instagram: '@caosemdono',
         email: 'contato@caosemdono.com.br',
+        website: 'https://www.caosemdono.com.br/',
         is_approved: true
       },
       {
@@ -914,6 +954,7 @@
         phone: '(11) 3031-9000',
         instagram: '@institutoluisamell',
         email: 'contato@ilm.org.br',
+        website: 'https://ilm.org.br/',
         is_approved: true
       },
       {
@@ -932,6 +973,7 @@
         phone: '(11) 99124-5580',
         instagram: '@projetocel',
         email: 'contato@projetocel.org.br',
+        website: 'https://www.projetocel.org.br/',
         is_approved: true
       },
       {
@@ -950,6 +992,7 @@
         phone: '(11) 96734-9878',
         instagram: '@avamasp',
         email: 'avamasp@gmail.com',
+        website: '',
         is_approved: true
       },
       {
@@ -968,6 +1011,7 @@
         phone: '(11) 96127-5038',
         instagram: '',
         email: 'tocadosgatinhossp@gmail.com',
+        website: '',
         is_approved: true
       },
       {
@@ -986,6 +1030,7 @@
         phone: '(11) 98412-3099',
         instagram: '',
         email: 'contato@adoteumfocinho.org.br',
+        website: '',
         is_approved: true
       }
     ];
@@ -997,15 +1042,17 @@
       activeTab: 'locais',
       userLat: -23.5505,
       userLng: -46.6333,
-      userRefLabel: 'Praça da Sé, Centro - SP',
+      userRefLabel: 'Sé / Centro, São Paulo - SP',
       zoneFilter: 'all',
+      categoryFilter: 'all',
       speciesFilter: 'all',
       distanceFilter: 'all',
       searchQuery: '',
       places: [...FALLBACK_PLACES],
       pendingPlaces: [],
       usingSupabaseData: false,
-      savedIds: new Set(JSON.parse(localStorage.getItem('adotapet_sp_saved_ids') || '[]')),
+      lastDbError: '',
+      savedIds: new Set(JSON.parse(localStorage.getItem('adotapet_saved_ids') || '[]')),
       supabase: null,
       adminUser: null,
       map: null,
@@ -1015,7 +1062,7 @@
     };
 
     // =========================================================================
-    // 5. UTILITÁRIOS (DISTÂNCIA HAVERSINE, FORMATAÇÃO E BANNERS)
+    // 5. UTILITÁRIOS (DISTÂNCIA HAVERSINE, FORMATAÇÃO E TOASTS)
     // =========================================================================
     function calculateDistanceKm(lat1, lon1, lat2, lon2) {
       const R = 6371;
@@ -1074,7 +1121,7 @@
 
       titleEl.textContent = title;
       valEl.textContent = value;
-      state.currentBannerCopyValue = copyValue || value;
+      state.currentBannerCopyValue = copyValue || '';
 
       if (state.currentBannerCopyValue) {
         copyBtn.classList.remove('hidden');
@@ -1091,6 +1138,14 @@
 
     function hideActionBanner() {
       document.getElementById('action-toast-banner').classList.add('hidden');
+    }
+
+    function showDbDiagnosticBanner() {
+      if (state.usingSupabaseData) {
+        showActionBanner('Banco Online Conectado', `Conectado ao Supabase (${state.places.length} locais ativos)`, '');
+      } else {
+        showActionBanner('Modo Local Ativo', state.lastDbError || 'Sem resposta da tabela adoption_places. Exibindo dados locais.', '');
+      }
     }
 
     function copyTextToClipboard(text, label = 'Copiado') {
@@ -1117,7 +1172,7 @@
     }
 
     // =========================================================================
-    // 6. GEOLOCALIZAÇÃO (GPS, BAIRROS E BUSCA POR CEP/ENDEREÇO)
+    // 6. GEOLOCALIZAÇÃO (GPS, 25 BAIRROS E BUSCA POR CEP VIACEP / NOMINATIM)
     // =========================================================================
     function populateNeighborhoodDropdown() {
       const select = document.getElementById('neighborhood-select');
@@ -1173,7 +1228,7 @@
           }
         },
         (err) => {
-          btnText.textContent = 'Usar GPS (Minha localização atual)';
+          btnText.textContent = 'Usar minha localização (GPS)';
           if (userInitiated) {
             let reason = 'Não foi possível acessar o GPS. Selecione um bairro ou CEP abaixo.';
             if (err.code === 1) {
@@ -1195,6 +1250,21 @@
       showActionBanner('Bairro selecionado', item.name, '');
     }
 
+    async function geocodeAddressText(queryText) {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(queryText)}`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data && data[0]) {
+        return {
+          lat: parseFloat(data[0].lat),
+          lng: parseFloat(data[0].lon),
+          displayName: data[0].display_name.split(',').slice(0, 3).join(',')
+        };
+      }
+      return null;
+    }
+
     async function handleAddressOrCepSearch(e) {
       e.preventDefault();
       const input = document.getElementById('cep-address-input');
@@ -1208,39 +1278,28 @@
 
       try {
         const cleanCep = digitsOnly(raw);
-        // 1. Se parecer um CEP (8 dígitos), consulta BrasilAPI
         if (cleanCep.length === 8) {
-          const res = await fetch(`https://brasilapi.com.br/api/cep/v2/${cleanCep}`);
-          if (res.ok) {
-            const data = await res.json();
-            const label = [data.street, data.neighborhood, data.city].filter(Boolean).join(', ');
-            if (data.location && data.location.coordinates && data.location.coordinates.latitude) {
-              const lat = parseFloat(data.location.coordinates.latitude);
-              const lng = parseFloat(data.location.coordinates.longitude);
-              setReferenceLocation(lat, lng, label || `CEP ${cleanCep}`);
-              showActionBanner('CEP localizado', label || cleanCep, '');
-              return;
-            }
-            // Fallback Nominatim com o endereço retornado pelo CEP
-            const query = encodeURIComponent(`${data.street || ''}, ${data.neighborhood || ''}, São Paulo, SP, Brasil`);
-            const nomRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${query}`);
-            const nomData = await nomRes.json();
-            if (nomData && nomData[0]) {
-              setReferenceLocation(parseFloat(nomData[0].lat), parseFloat(nomData[0].lon), label || `CEP ${cleanCep}`);
-              showActionBanner('CEP localizado', label || cleanCep, '');
-              return;
+          const viaRes = await fetch(`https://viacep.com.br/ws/${cleanCep}/json/`);
+          if (viaRes.ok) {
+            const viaData = await viaRes.json();
+            if (!viaData.erro) {
+              const label = [viaData.logradouro, viaData.bairro, viaData.localidade].filter(Boolean).join(', ');
+              const geo = await geocodeAddressText(`${viaData.logradouro || ''}, ${viaData.bairro || ''}, ${viaData.localidade || 'São Paulo'}, SP, Brasil`);
+              if (geo) {
+                document.getElementById('gps-feedback-box').classList.add('hidden');
+                setReferenceLocation(geo.lat, geo.lng, label || `CEP ${cleanCep}`);
+                showActionBanner('CEP localizado', label || cleanCep, '');
+                return;
+              }
             }
           }
         }
 
-        // 2. Busca por endereço/rua em São Paulo via Nominatim
-        const addrQuery = encodeURIComponent(`${raw}, São Paulo, SP, Brasil`);
-        const nomRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${addrQuery}`);
-        const nomData = await nomRes.json();
-        if (nomData && nomData[0]) {
-          const shortName = nomData[0].display_name.split(',').slice(0, 3).join(',');
-          setReferenceLocation(parseFloat(nomData[0].lat), parseFloat(nomData[0].lon), shortName);
-          showActionBanner('Endereço localizado', shortName, '');
+        const geo = await geocodeAddressText(`${raw}, São Paulo, SP, Brasil`);
+        if (geo) {
+          document.getElementById('gps-feedback-box').classList.add('hidden');
+          setReferenceLocation(geo.lat, geo.lng, geo.displayName);
+          showActionBanner('Endereço localizado', geo.displayName, '');
         } else {
           showGpsFeedback('Endereço ou CEP não encontrado em São Paulo. Tente escolher um bairro na lista.');
         }
@@ -1257,16 +1316,12 @@
     // =========================================================================
     function setDbStatusUI(isOnline) {
       const badge = document.getElementById('db-status-badge');
-      const missingBanner = document.getElementById('sql-missing-banner');
-
       if (isOnline) {
-        badge.className = 'px-2.5 py-1 rounded-full bg-emeraldbrand-50 text-emeraldbrand-700 border border-emeraldbrand-200 text-[11px] font-extrabold flex items-center gap-1.5';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emeraldbrand-500"></span> Banco Online';
-        missingBanner.classList.add('hidden');
+        badge.className = 'px-2.5 py-1.5 rounded-full bg-emeraldbrand-50 text-emeraldbrand-700 border border-emeraldbrand-200 text-[11px] font-extrabold flex items-center gap-1.5 transition action-link';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emeraldbrand-500"></span><span>Banco Online</span>';
       } else {
-        badge.className = 'px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-extrabold flex items-center gap-1.5';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Modo Local';
-        missingBanner.classList.remove('hidden');
+        badge.className = 'px-2.5 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-extrabold flex items-center gap-1.5 transition action-link';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Modo Local</span>';
       }
     }
 
@@ -1297,13 +1352,15 @@
         state.places = approved.length > 0 ? approved : [...FALLBACK_PLACES];
         state.pendingPlaces = state.adminUser ? pending : [];
         state.usingSupabaseData = true;
+        state.lastDbError = '';
         setDbStatusUI(true);
         renderAll();
         if (state.adminUser) renderAdminLists();
-      } catch (_err) {
+      } catch (err) {
         state.places = [...FALLBACK_PLACES];
         state.pendingPlaces = [];
         state.usingSupabaseData = false;
+        state.lastDbError = err && err.message ? err.message : 'Erro ao consultar Supabase';
         setDbStatusUI(false);
         renderAll();
       }
@@ -1323,6 +1380,7 @@
         })
         .filter(place => {
           if (state.zoneFilter !== 'all' && place.zone !== state.zoneFilter) return false;
+          if (state.categoryFilter !== 'all' && place.category !== state.categoryFilter) return false;
           if (state.speciesFilter !== 'all' && place.species !== state.speciesFilter) return false;
           if (maxDist !== null && place.distanceKm > maxDist) return false;
           if (q) {
@@ -1350,6 +1408,7 @@
       const searchInput = document.getElementById('search-text-input');
       const clearBtn = document.getElementById('btn-clear-search');
       state.searchQuery = searchInput.value;
+      state.categoryFilter = document.getElementById('category-filter-select').value;
       state.speciesFilter = document.getElementById('species-filter-select').value;
       state.distanceFilter = document.getElementById('distance-filter-select').value;
 
@@ -1375,7 +1434,7 @@
         state.savedIds.add(strId);
         showActionBanner('Local salvo!', 'Disponível na aba Salvos', '');
       }
-      localStorage.setItem('adotapet_sp_saved_ids', JSON.stringify([...state.savedIds]));
+      localStorage.setItem('adotapet_saved_ids', JSON.stringify([...state.savedIds]));
       renderAll();
     }
 
@@ -1385,6 +1444,7 @@
       const phoneDigits = digitsOnly(place.phone);
       const cleanInsta = (place.instagram || '').trim().replace(/^@+/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/+$/, '');
       const cleanEmail = (place.email || '').trim();
+      const cleanWebsite = (place.website || '').trim();
 
       const waUrl = waDigits
         ? `https://wa.me/${waDigits.startsWith('55') ? waDigits : '55' + waDigits}?text=${encodeURIComponent(`Olá! Vi o contato de vocês no AdotaPet SP e gostaria de informações sobre adoção responsável.`)}`
@@ -1392,11 +1452,12 @@
       const telUrl = phoneDigits ? `tel:${phoneDigits}` : '';
       const instaUrl = cleanInsta ? `https://www.instagram.com/${cleanInsta}/` : '';
       const mailUrl = cleanEmail ? `mailto:${cleanEmail}` : '';
+      const siteUrl = cleanWebsite ? (cleanWebsite.startsWith('http') ? cleanWebsite : `https://${cleanWebsite}`) : '';
       const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`;
 
       return `
         <article class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border ${isClosest ? 'border-brand-300 ring-2 ring-brand-100' : 'border-slate-200/80'} space-y-3.5 transition">
-          <!-- Badges superiores + Botão Salvar -->
+          <!-- Badges superiores + Favoritar -->
           <div class="flex items-start justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
               ${isClosest ? `
@@ -1418,6 +1479,7 @@
             <button
               type="button"
               onclick="toggleSavePlace('${escapeHtml(place.id)}')"
+              style="touch-action: manipulation;"
               aria-label="${isSaved ? 'Remover dos salvos' : 'Salvar local'}"
               class="w-9 h-9 rounded-full flex items-center justify-center border ${isSaved ? 'bg-rose-50 border-rose-200 text-rose-600' : 'bg-slate-50 border-slate-200 text-slate-400 hover:text-rose-500'} shrink-0 transition action-link"
             >
@@ -1454,6 +1516,7 @@
                 href="${waUrl}"
                 target="_blank"
                 rel="noopener noreferrer"
+                style="touch-action: manipulation;"
                 onclick="showActionBanner('WhatsApp', '${escapeHtml(place.whatsapp)}', '${escapeHtml(place.whatsapp)}')"
                 class="min-h-[40px] px-3.5 py-2 rounded-xl bg-emeraldbrand-600 hover:bg-emeraldbrand-700 text-white font-extrabold text-xs inline-flex items-center gap-1.5 shadow-xs transition action-link"
               >
@@ -1467,6 +1530,7 @@
                 href="${telUrl}"
                 target="_blank"
                 rel="noopener noreferrer"
+                style="touch-action: manipulation;"
                 onclick="showActionBanner('Telefone', '${escapeHtml(place.phone)}', '${escapeHtml(place.phone)}')"
                 class="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5 transition action-link"
               >
@@ -1480,6 +1544,7 @@
                 href="${instaUrl}"
                 target="_blank"
                 rel="noopener noreferrer"
+                style="touch-action: manipulation;"
                 onclick="showActionBanner('Instagram', '@${escapeHtml(cleanInsta)}', '@${escapeHtml(cleanInsta)}')"
                 class="min-h-[40px] px-3.5 py-2 rounded-xl bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-700 border border-fuchsia-200/70 font-extrabold text-xs inline-flex items-center gap-1.5 transition action-link"
               >
@@ -1489,33 +1554,38 @@
             ` : ''}
 
             ${mailUrl ? `
-              <div class="inline-flex items-center rounded-xl bg-sky-50 border border-sky-200/70 overflow-hidden">
-                <a
-                  href="${mailUrl}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onclick="showActionBanner('E-mail', '${escapeHtml(cleanEmail)}', '${escapeHtml(cleanEmail)}')"
-                  class="min-h-[40px] px-3 py-2 text-sky-800 hover:bg-sky-100 font-bold text-xs inline-flex items-center gap-1.5 transition action-link"
-                >
-                  <i data-lucide="mail" class="w-3.5 h-3.5"></i>
-                  <span>E-mail</span>
-                </a>
-                <button
-                  type="button"
-                  onclick="copyTextToClipboard('${escapeHtml(cleanEmail)}', 'E-mail copiado')"
-                  title="Copiar e-mail"
-                  aria-label="Copiar e-mail"
-                  class="min-h-[40px] px-2.5 py-2 text-sky-700 hover:bg-sky-100 border-l border-sky-200/70 transition action-link"
-                >
-                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
+              <a
+                href="${mailUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
+                style="touch-action: manipulation;"
+                onclick="showActionBanner('E-mail', '${escapeHtml(cleanEmail)}', '${escapeHtml(cleanEmail)}')"
+                class="min-h-[40px] px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200/70 font-bold text-xs inline-flex items-center gap-1.5 transition action-link"
+              >
+                <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                <span>E-mail</span>
+              </a>
+            ` : ''}
+
+            ${siteUrl ? `
+              <a
+                href="${siteUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
+                style="touch-action: manipulation;"
+                onclick="showActionBanner('Site Oficial', '${escapeHtml(siteUrl)}', '${escapeHtml(siteUrl)}')"
+                class="min-h-[40px] px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 font-bold text-xs inline-flex items-center gap-1.5 transition action-link"
+              >
+                <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                <span>Site</span>
+              </a>
             ` : ''}
 
             <a
               href="${mapsUrl}"
               target="_blank"
               rel="noopener noreferrer"
+              style="touch-action: manipulation;"
               onclick="showActionBanner('Rota no Google Maps', '${escapeHtml(place.address)}', '${escapeHtml(place.address)}')"
               class="min-h-[40px] px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs inline-flex items-center gap-1.5 shadow-xs transition action-link"
             >
@@ -1645,7 +1715,6 @@
 
       state.markersLayer.clearLayers();
 
-      // Marcador da posição do usuário
       const userIcon = L.divIcon({
         className: 'custom-user-pin',
         html: `<div style="width:18px;height:18px;border-radius:9999px;background:#2563EB;border:3px solid #FFFFFF;box-shadow:0 0 0 4px rgba(37,99,235,0.28);"></div>`,
@@ -1656,7 +1725,6 @@
         .bindPopup(`<div class="text-xs font-bold text-slate-900">📍 Sua referência atual</div><div class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(state.userRefLabel)}</div>`)
         .addTo(state.markersLayer);
 
-      // Marcadores dos locais filtrados
       const places = getFilteredAndSortedPlaces();
       document.getElementById('map-subtitle-label').textContent = `${places.length} locais exibidos • Ref: ${state.userRefLabel}`;
 
@@ -1682,8 +1750,8 @@
             <div style="font-weight:800;font-size:13px;color:#0F172A;line-height:1.3;margin-bottom:4px;">${escapeHtml(place.name)}</div>
             <div style="font-size:11px;color:#475569;margin-bottom:8px;">${escapeHtml(place.address)}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              ${waUrl ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" style="background:#059669;color:#FFFFFF;font-weight:800;font-size:11px;padding:6px 10px;border-radius:8px;text-decoration:none;">WhatsApp</a>` : ''}
-              <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="background:#EA580C;color:#FFFFFF;font-weight:800;font-size:11px;padding:6px 10px;border-radius:8px;text-decoration:none;">Rota Maps</a>
+              ${waUrl ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" style="touch-action:manipulation;background:#059669;color:#FFFFFF;font-weight:800;font-size:11px;padding:6px 10px;border-radius:8px;text-decoration:none;">WhatsApp</a>` : ''}
+              <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="touch-action:manipulation;background:#EA580C;color:#FFFFFF;font-weight:800;font-size:11px;padding:6px 10px;border-radius:8px;text-decoration:none;">Rota Maps</a>
             </div>
           </div>
         `;
@@ -1697,6 +1765,52 @@
     // =========================================================================
     // 10. INDICAÇÃO PÚBLICA E PAINEL ADMINISTRATIVO (SUPABASE)
     // =========================================================================
+    async function autoFillSuggestionCoords() {
+      const address = document.getElementById('sug-address').value.trim();
+      const neighborhood = document.getElementById('sug-neighborhood').value.trim();
+      const raw = `${address} ${neighborhood}`.trim();
+      if (!raw) {
+        showActionBanner('Informe o endereço ou CEP', 'Digite o endereço antes de localizar o GPS', '');
+        return;
+      }
+
+      const btn = document.getElementById('btn-autofill-sug-coords');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>...</span>';
+
+      try {
+        const cleanCep = digitsOnly(raw);
+        let geo = null;
+        if (cleanCep.length === 8) {
+          const viaRes = await fetch(`https://viacep.com.br/ws/${cleanCep}/json/`);
+          if (viaRes.ok) {
+            const viaData = await viaRes.json();
+            if (!viaData.erro) {
+              if (viaData.logradouro && !address) document.getElementById('sug-address').value = viaData.logradouro;
+              if (viaData.bairro && !neighborhood) document.getElementById('sug-neighborhood').value = viaData.bairro;
+              geo = await geocodeAddressText(`${viaData.logradouro || ''}, ${viaData.bairro || ''}, São Paulo, SP, Brasil`);
+            }
+          }
+        }
+        if (!geo) {
+          geo = await geocodeAddressText(`${address}, ${neighborhood}, São Paulo, SP, Brasil`);
+        }
+
+        if (geo) {
+          document.getElementById('sug-lat').value = geo.lat.toFixed(6);
+          document.getElementById('sug-lng').value = geo.lng.toFixed(6);
+          showActionBanner('Coordenadas preenchidas!', `${geo.lat.toFixed(4)}, ${geo.lng.toFixed(4)}`, '');
+        } else {
+          showActionBanner('Não localizado', 'Preencha mais detalhes do endereço ou use o centro de SP.', '');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        lucide.createIcons();
+      }
+    }
+
     async function handlePublicSuggestionSubmit(e) {
       e.preventDefault();
       if (!state.supabase) return;
@@ -1719,19 +1833,20 @@
         const phone = document.getElementById('sug-phone').value.trim();
         const instagram = document.getElementById('sug-instagram').value.trim();
         const email = document.getElementById('sug-email').value.trim();
+        const website = document.getElementById('sug-website').value.trim();
 
-        // Geocodifica o endereço em SP ou usa o centro como fallback
-        let lat = -23.5505;
-        let lng = -46.6333;
-        try {
-          const q = encodeURIComponent(`${address}, ${neighborhood}, São Paulo, SP, Brasil`);
-          const geoRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
-          const geoData = await geoRes.json();
-          if (geoData && geoData[0]) {
-            lat = parseFloat(geoData[0].lat);
-            lng = parseFloat(geoData[0].lon);
+        let lat = parseFloat(document.getElementById('sug-lat').value);
+        let lng = parseFloat(document.getElementById('sug-lng').value);
+
+        if (isNaN(lat) || isNaN(lng)) {
+          lat = -23.5505;
+          lng = -46.6333;
+          const geo = await geocodeAddressText(`${address}, ${neighborhood}, São Paulo, SP, Brasil`);
+          if (geo) {
+            lat = geo.lat;
+            lng = geo.lng;
           }
-        } catch (_geoErr) {}
+        }
 
         const { error } = await state.supabase
           .from('adoption_places')
@@ -1750,6 +1865,7 @@
             phone,
             instagram,
             email,
+            website,
             is_approved: false
           }]);
 
@@ -1761,7 +1877,7 @@
           await fetchPlacesFromSupabase();
         }
       } catch (err) {
-        showActionBanner('Não foi possível enviar', err.message || 'Verifique se a tabela adoption_places já foi criada no Supabase.', '');
+        showActionBanner('Não foi possível enviar', err.message || 'Erro ao salvar indicação no Supabase.', '');
       } finally {
         btn.disabled = false;
         btn.innerHTML = originalHtml;
@@ -1913,7 +2029,7 @@
       const sourceList = isPending ? state.pendingPlaces : state.places;
       const place = id ? sourceList.find(p => String(p.id) === String(id)) : null;
 
-      title.textContent = place ? 'Editar Local de Adoção' : 'Cadastrar Novo Local';
+      title.textContent = place ? 'Editar Local de Adoção' : 'Cadastrar Local Direto';
       document.getElementById('edit-id').value = place ? place.id : '';
       document.getElementById('edit-name').value = place ? place.name : '';
       document.getElementById('edit-category').value = place ? place.category : 'ong';
@@ -1929,6 +2045,7 @@
       document.getElementById('edit-phone').value = place ? (place.phone || '') : '';
       document.getElementById('edit-instagram').value = place ? (place.instagram || '') : '';
       document.getElementById('edit-email').value = place ? (place.email || '') : '';
+      document.getElementById('edit-website').value = place ? (place.website || '') : '';
 
       modal.classList.remove('hidden');
       lucide.createIcons();
@@ -1958,6 +2075,7 @@
         phone: document.getElementById('edit-phone').value.trim(),
         instagram: document.getElementById('edit-instagram').value.trim(),
         email: document.getElementById('edit-email').value.trim(),
+        website: document.getElementById('edit-website').value.trim(),
         is_approved: true
       };
 
@@ -1995,7 +2113,8 @@
         state.supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         await checkExistingAdminSession();
         await fetchPlacesFromSupabase();
-      } catch (_err) {
+      } catch (err) {
+        state.lastDbError = err && err.message ? err.message : 'Falha na inicialização';
         setDbStatusUI(false);
       }
 
